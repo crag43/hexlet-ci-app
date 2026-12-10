@@ -1,5 +1,5 @@
 # Example app for CI Hexlet course
-# CI training
+# CI training 3
 Starting boilerplate of [Strapi](https://strapi.io/) application
 
 ## Зачем это нужно
