@@ -2,6 +2,8 @@ name: CI
 on:
   push:
     branches: [main]
+    path:
+      - 'src/**'
   pull_request:
     branches: [main]
   workflow_dispatch:
