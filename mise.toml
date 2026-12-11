@@ -20,6 +20,9 @@ typos = "latest"
 description = "Поставить зависимости"
 run = "pnpm install --frozen-lockfile"
 
+[tasks.serve-demo]
+run = "node demo-server.js"
+
 [tasks.lint]
 description = "Проверить код и форматирование"
 run = ["pnpm run lint", "pnpm run format:check"]
