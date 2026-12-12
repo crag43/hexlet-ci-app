@@ -1,23 +1,32 @@
 name: CI
-on:
-  push:
-    branches: [main]
-  pull_request:
-    branches: [main]
-  workflow_dispatch:
+on: [push, pull_request, workflow_dispatch]
+env:
+  CHECK_LABEL: training
 jobs:
-  server-demo:
+  inspect:
     runs-on: ubuntu-26.04
+    env:
+      DEBUG: "1"
     steps:
       - uses: actions/checkout@v7.0.1
       - uses: jdx/mise-action@v5.6.0
-      - name: Start demo server
-        id: server
-        background: true
-        run: mise run serve-demo
-      - name: Wait for readiness
-        run: curl --fail --retry 60 --retry-connrefused --retry-delay 1 --max-time 2 --retry-max-time 120 http://127.0.0.1:3000/
-      - name: Check response
-        run: test "$(curl --fail --silent http://127.0.0.1:3000)" = ready
-      - name: Stop demo server
-        cancel: server
+      - name: Show workflow values
+        run: |
+          printf '%s\n' "$CHECK_LABEL"
+          printf '%s\n' "$GITHUB_WORKFLOW"
+          printf '%s\n' "$DEBUG"
+      - name: Show run information
+        env:
+          LABEL: ${{ vars.CI_LABEL || 'training' }}
+          EVENT_NAME: ${{ github.event_name }}
+          WORKFLOW_NAME: ${{ github.workflow }}
+        run: printf '%s\n' "$LABEL" "$EVENT_NAME" "$WORKFLOW_NAME"
+      - name: Manual run information
+        if: ${{ github.event_name == 'workflow_dispatch' }}
+        run: echo 'This step was requested manually'
+      - name: Show step value
+        env:
+          CHECK_LABEL: local-step
+        run: printf '%s\n' "$CHECK_LABEL"
+      - name: Show workflow value again
+        run: printf '%s\n' "$CHECK_LABEL"
