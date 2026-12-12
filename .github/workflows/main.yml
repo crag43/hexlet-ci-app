@@ -30,3 +30,8 @@ jobs:
         run: printf '%s\n' "$CHECK_LABEL"
       - name: Show workflow value again
         run: printf '%s\n' "$CHECK_LABEL"
+      - name: 'Test'
+        run: mise run test
+      - name: 'Explain failure'
+        if: ${{ failure() }}
+        run: echo 'A echo failed'
