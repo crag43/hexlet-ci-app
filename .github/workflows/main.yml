@@ -17,7 +17,7 @@ jobs:
           echo 'Training secret is available'
       - name: Read repository information
         env:
-          GH_TOKEN: ${{ secrets.GITHUB_TOKENS }}
+          GH_TOKEN: ${{ secrets.GITHUB_TOKEN }}
         run: gh api "repos/$GITHUB_REPOSITORY" --jq .full_name
       - name: Show pull request title
         if: ${{ github.event_name == 'pull_request' }}
