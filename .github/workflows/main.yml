@@ -6,6 +6,8 @@ jobs:
   secrets-ci:
     runs-on: ubuntu-26.04
     steps:
+      - uses: actions/checkout@v7.0.1
+      - uses: jdx/mise-action@v5.6.0
       - name: Check training secret
         if: ${{ github.event_name == 'workflow_dispatch'}}
         env:
