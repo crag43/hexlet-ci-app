@@ -28,7 +28,7 @@ jobs:
   inspect-report:
     needs: test
     if: ${{ !cancelled() }}
-    runs-on: ${{ matrix.os }}
+    runs-on: ubuntu-26.04
     steps:
       - uses: actions/download-artifact@v8.0.2
         with:
