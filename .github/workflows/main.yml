@@ -3,14 +3,15 @@ on: [push, pull_request, workflow_dispatch]
 permissions:
   contents: read
 jobs:
-  tests:
-    runs-on: ubuntu-26.04
-    outputs:
-      report-name: ${{ steps.report-meta.outputs.name }}
+  test:
+    name: Test (${{ matrix.os }})
+    strategy:
+      fail-fast: false
+      max-parallel: 2
+      matrix:
+        os: [ubuntu-24.04, ubuntu-26.04]
+    runs-on: ${{ matrix.os }}
     steps:
-      - name: Define report name
-        id: report-meta 
-        run: echo 'name=test-report' >> "$GITHUB_OUTPUT"
       - uses: actions/checkout@v7.0.1
       - uses: jdx/mise-action@v5.6.0
       - run: mise run setup
@@ -20,20 +21,22 @@ jobs:
         if: ${{ !cancelled() }}
         uses: actions/upload-artifact@v7.0.2
         with:
-          name: ${{ steps.report-meta.outputs.name }}
+          name: test-report-${{ matrix.os }}
           path: reports/test-results.xml
           retention-days: 7
           if-no-files-found: error
   inspect-report:
-    needs: tests
+    needs: test
     if: ${{ !cancelled() }}
-    runs-on: ubuntu-26.04
+    runs-on: ${{ matrix.os }}
     steps:
       - uses: actions/download-artifact@v8.0.2
         with:
-          name: ${{ needs.tests.outputs.report-name }}
+          pattern: test-report-*
           path: received-report
-      - name: Check downloaded report
-        run: test -s received-report/test-results.xml
+      - name: Check both reports
+        run: |
+          test -s received-report/test-report-ubuntu-24.04/test-results.xml
+          test -s received-report/test-report-ubuntu-26.04/test-results.xml
 
         
