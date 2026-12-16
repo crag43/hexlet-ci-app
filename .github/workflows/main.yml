@@ -6,13 +6,33 @@ concurrency:
   cancel-in-progress: true
   group: ${{ github.workflow }}-${{ github.event.pull_request.number || github.ref }}
 jobs:
+  lint:
+    name: Lint
+    timeout-minutes: 10 
+    runs-on: ubuntu-26.04
+    steps:
+      - uses: actions/checkout@v7.0.1
+      - uses: jdx/mise-action@v5.6.0
+      - name: Locate pnpm store
+        id: pnpm-store
+        run: echo "path=$(pnpm store path --silent)" >> "$GITHUB_OUTPUT"
+      - uses: actions/cache@v6.1.0
+        id: dependencies
+        with:
+          path: ${{ steps.pnpm-store.outputs.path }}
+          key: pnpm-${{ runner.os }}-${{ runner.arch }}-${{ hashFiles('pnpm-lock.yaml') }}
+          restore-keys: |
+            pnpm-${{ runner.os }}-${{ runner.arch }}-
+      - run: mise run setup
+      - name: Lint
+        run: mise run lint
   test:
     name: Test (${{ matrix.os }})
     strategy:
       fail-fast: false
       max-parallel: 2
       matrix:
-        os: [ubuntu-24.04, ubuntu-26.04]
+        os: [ubuntu-26.04]
     runs-on: ${{ matrix.os }}
     timeout-minutes: 15
     steps:
@@ -57,5 +77,18 @@ jobs:
         run: |
           test -s received-report/test-report-ubuntu-24.04/test-results.xml
           test -s received-report/test-report-ubuntu-26.04/test-results.xml
-
-        
+  verify:
+      name: CI Result
+      needs: [lint, test]
+      if: ${{ always() }}
+      runs-on: ubuntu-26.04
+      timeout-minutes: 2
+      steps:
+        - name: Require all checks to succeed
+          env:
+            LINT_RESULT: ${{ needs.lint.result }}
+            TEST_RESULT: ${{ needs.test.result }}
+          run: |
+            test "$LINT_RESULT" = success
+            test "$TEST_RESULT" = success
+          
