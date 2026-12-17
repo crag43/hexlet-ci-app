@@ -1,14 +1,14 @@
 name: CI
-on: [push, workflow_dispatch]
+on: [push, pull_request, workflow_dispatch]
 permissions:
   contents: read
-concurrency: 
+concurrency:
   cancel-in-progress: true
   group: ${{ github.workflow }}-${{ github.event.pull_request.number || github.ref }}
 jobs:
   lint:
     name: Lint
-    timeout-minutes: 10 
+    timeout-minutes: 10
     runs-on: ubuntu-26.04
     steps:
       - uses: actions/checkout@v7.0.1
@@ -37,6 +37,13 @@ jobs:
     timeout-minutes: 15
     steps:
       - uses: actions/checkout@v7.0.1
+      - name: Identify tested revision
+        env:
+          TESTED_SHA: ${{ github.sha }}
+          PR_HEAD_SHA: ${{ github.event.pull_request.head.sha }}
+        run: |
+          printf 'Checked revision = %s\n' "$TESTED_SHA"
+          printf 'PR head revision = %s\n' "$PR_HEAD_SHA"
       - uses: jdx/mise-action@v5.6.0
       - name: Locate pnpm store
         id: pnpm-store
@@ -64,17 +71,16 @@ jobs:
           retention-days: 7
           if-no-files-found: error
   verify:
-      name: CI Result
-      needs: [lint, test]
-      if: ${{ always() }}
-      runs-on: ubuntu-26.04
-      timeout-minutes: 2
-      steps:
-        - name: Require all checks to succeed
-          env:
-            LINT_RESULT: ${{ needs.lint.result }}
-            TEST_RESULT: ${{ needs.test.result }}
-          run: |
-            test "$LINT_RESULT" = success
-            test "$TEST_RESULT" = success
-          
+    name: CI Result
+    needs: [lint, test]
+    if: ${{ always() }}
+    runs-on: ubuntu-26.04
+    timeout-minutes: 2
+    steps:
+      - name: Require all checks to succeed
+        env:
+          LINT_RESULT: ${{ needs.lint.result }}
+          TEST_RESULT: ${{ needs.test.result }}
+        run: |
+          test "$LINT_RESULT" = success
+          test "$TEST_RESULT" = success
